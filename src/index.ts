@@ -5,6 +5,14 @@ import {
   doctorConsultationDetailResponseSchema,
   doctorConsultationsResponseSchema,
   doctorDashboardResponseSchema,
+  doctorIncomingAcceptResponseSchema,
+  doctorIncomingDeclineResponseSchema,
+  doctorIncomingDetailSchema,
+  doctorIncomingResponseSchema,
+  doctorDeviceRegisterResponseSchema,
+  doctorDeviceRevokeResponseSchema,
+  doctorLocationSessionResponseSchema,
+  doctorNotificationSessionResponseSchema,
   doctorInvitationBindPhoneResponseSchema,
   doctorInvitationRedeemResponseSchema,
   doctorOfflineSearchSummarySchema,
@@ -12,14 +20,20 @@ import {
   doctorPhoneOtpVerifyResponseSchema,
   doctorPreferencesSchema,
   doctorPresenceSummarySchema,
+  doctorStartReceivingResponseSchema,
   doctorSessionExchangeResponseSchema,
   truecallerCallbackResponseSchema,
   truecallerInitResponseSchema,
   truecallerStatusResponseSchema,
   type DoctorConsultationsQuery,
   type DoctorDashboardResponse,
+  type DoctorDeviceRegisterRequest,
+  type DoctorDeviceRevokeRequest,
+  type DoctorIncomingActionRequest,
+  type DoctorIncomingQuery,
   type DoctorPreferencesPatchRequest,
   type DoctorPresencePatchRequest,
+  type DoctorStartReceivingRequest,
   type TruecallerCallbackRequest,
   type TruecallerInitRequest,
 } from '@drhouse/types';
@@ -187,6 +201,68 @@ export function createDoctorClient(options: DoctorClientOptions) {
         idempotencyKey,
         body,
         schema: doctorPreferencesSchema,
+      });
+    },
+    locationSession() {
+      return request('/v1/doctors/me/location-session', {
+        method: 'POST',
+        schema: doctorLocationSessionResponseSchema,
+      });
+    },
+    notificationSession() {
+      return request('/v1/doctors/me/notification-session', {
+        method: 'POST',
+        schema: doctorNotificationSessionResponseSchema,
+      });
+    },
+    registerDevice(body: DoctorDeviceRegisterRequest) {
+      return request('/v1/doctors/me/devices', {
+        method: 'POST',
+        body,
+        schema: doctorDeviceRegisterResponseSchema,
+      });
+    },
+    revokeDevice(body: DoctorDeviceRevokeRequest) {
+      return request('/v1/doctors/me/devices/revoke', {
+        method: 'POST',
+        body,
+        schema: doctorDeviceRevokeResponseSchema,
+      });
+    },
+    incomingList(query: Partial<DoctorIncomingQuery> = {}) {
+      const params = new URLSearchParams();
+      if (query.cursor) params.set('cursor', query.cursor);
+      if (query.limit) params.set('limit', String(query.limit));
+      const suffix = params.toString();
+      return request(`/v1/doctors/incoming${suffix ? `?${suffix}` : ''}`, {
+        schema: doctorIncomingResponseSchema,
+      });
+    },
+    incomingRequest(requestId: string) {
+      return request(`/v1/doctors/incoming/${requestId}`, { schema: doctorIncomingDetailSchema });
+    },
+    acceptIncoming(requestId: string, body: DoctorIncomingActionRequest, idempotencyKey = newIdempotencyKey()) {
+      return request(`/v1/doctors/incoming/${requestId}/accept`, {
+        method: 'POST',
+        idempotencyKey,
+        body,
+        schema: doctorIncomingAcceptResponseSchema,
+      });
+    },
+    declineIncoming(requestId: string, body: DoctorIncomingActionRequest, idempotencyKey = newIdempotencyKey()) {
+      return request(`/v1/doctors/incoming/${requestId}/decline`, {
+        method: 'POST',
+        idempotencyKey,
+        body,
+        schema: doctorIncomingDeclineResponseSchema,
+      });
+    },
+    startReceiving(body: DoctorStartReceivingRequest, idempotencyKey = newIdempotencyKey()) {
+      return request('/v1/doctors/me/receiving/start', {
+        method: 'POST',
+        idempotencyKey,
+        body,
+        schema: doctorStartReceivingResponseSchema,
       });
     },
     patchPresence(body: DoctorPresencePatchRequest, idempotencyKey = newIdempotencyKey()) {
