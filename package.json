@@ -10,7 +10,9 @@
       "import": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "prepare": "npm run build",
@@ -18,7 +20,7 @@
     "test": "tsx --test src/**/*.test.ts"
   },
   "dependencies": {
-    "@drhouse/types": "github:maajidz/drhouse-types#41e7b9c",
+    "@drhouse/types": "github:maajidz/drhouse-types#8c850d543041cd8fa8cc17ab810ad6fc5bc54f17",
     "zod": "^4.1.5"
   },
   "devDependencies": {
