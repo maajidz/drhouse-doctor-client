@@ -47,3 +47,53 @@ describe('doctor device token', () => {
     assert.deepEqual(JSON.parse(calls[0]?.body ?? ''), { platform: 'android', push_token: token });
   });
 });
+
+describe('doctor booking APIs', () => {
+  const originalFetch = globalThis.fetch;
+  const bookingId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it('loads and advances a booking visit stage', async () => {
+    let transitionBody: unknown;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(input);
+      if (path.endsWith('/transition')) {
+        transitionBody = JSON.parse(String(init?.body ?? '{}'));
+        return new Response(
+          JSON.stringify({ booking_id: bookingId, visit_stage: 'on_the_way', version: 2 }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          booking_id: bookingId,
+          request_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          visit_stage: 'booked_preparing',
+          version: 1,
+          doctor: {
+            doctor_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+            display_name: 'Dr. Test',
+            credentials_label: 'MBBS',
+            distance_m: 1200,
+          },
+          eta_seconds: null,
+          hold_expires_at: null,
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }) as typeof fetch;
+
+    const client = createDoctorClient({
+      baseUrl: 'http://127.0.0.1:4000',
+      getAccessToken: async () => 'session-token',
+    });
+    const snapshot = await client.getBooking(bookingId);
+    const advanced = await client.transitionBooking(bookingId, { expected_version: 1, next_stage: 'on_the_way' });
+    assert.equal(snapshot.visit_stage, 'booked_preparing');
+    assert.equal(advanced.visit_stage, 'on_the_way');
+    assert.deepEqual(transitionBody, { expected_version: 1, next_stage: 'on_the_way' });
+  });
+});

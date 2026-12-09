@@ -22,6 +22,9 @@ import {
   doctorPresenceSummarySchema,
   doctorStartReceivingResponseSchema,
   doctorSessionExchangeResponseSchema,
+  bookingGetResponseSchema,
+  visitTransitionRequestSchema,
+  visitTransitionResponseSchema,
   truecallerCallbackResponseSchema,
   truecallerInitResponseSchema,
   truecallerStatusResponseSchema,
@@ -36,6 +39,7 @@ import {
   type DoctorStartReceivingRequest,
   type TruecallerCallbackRequest,
   type TruecallerInitRequest,
+  type VisitTransitionRequest,
 } from '@drhouse/types';
 import { ZodError } from 'zod';
 
@@ -48,6 +52,7 @@ export type LocationSample = {
 export const doctorQueryKeys = {
   dashboard: ['doctor', 'dashboard'] as const,
   consultations: (search: string) => ['doctor', 'consultations', search] as const,
+  booking: (bookingId: string) => ['doctor', 'booking', bookingId] as const,
 };
 
 export class DoctorClientError extends Error {
@@ -290,6 +295,17 @@ export function createDoctorClient(options: DoctorClientOptions) {
     },
     consultation(bookingId: string) {
       return request(`/v1/doctors/me/consultations/${bookingId}`, { schema: doctorConsultationDetailResponseSchema });
+    },
+    getBooking(bookingId: string) {
+      return request(`/v1/bookings/${bookingId}`, { schema: bookingGetResponseSchema });
+    },
+    transitionBooking(bookingId: string, body: VisitTransitionRequest, idempotencyKey = newIdempotencyKey()) {
+      return request(`/v1/bookings/${bookingId}/transition`, {
+        method: 'POST',
+        idempotencyKey,
+        body,
+        schema: visitTransitionResponseSchema,
+      });
     },
   };
 }
