@@ -20,7 +20,7 @@
     "test": "tsx --test src/**/*.test.ts"
   },
   "dependencies": {
-    "@drhouse/types": "github:maajidz/drhouse-types#0bf7f888dd135f32a61a56656a81473c5ea74f7d",
+    "@drhouse/types": "github:maajidz/drhouse-types#21100ba7d0a8fa6ce39651c643f8e6853309ab7e",
     "zod": "^4.1.5"
   },
   "devDependencies": {
