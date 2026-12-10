@@ -23,6 +23,8 @@ import {
   doctorStartReceivingResponseSchema,
   doctorSessionExchangeResponseSchema,
   bookingGetResponseSchema,
+  clinicalSnapshotSchema,
+  doctorClinicalSnapshotSchema,
   visitTransitionRequestSchema,
   visitTransitionResponseSchema,
   truecallerCallbackResponseSchema,
@@ -37,9 +39,13 @@ import {
   type DoctorPreferencesPatchRequest,
   type DoctorPresencePatchRequest,
   type DoctorStartReceivingRequest,
+  type ConsentWriteRequest,
+  type NoteWriteRequest,
   type TruecallerCallbackRequest,
   type TruecallerInitRequest,
   type VisitTransitionRequest,
+  type VitalKind,
+  type VitalWriteRequest,
 } from '@drhouse/types';
 import { ZodError } from 'zod';
 
@@ -53,6 +59,7 @@ export const doctorQueryKeys = {
   dashboard: ['doctor', 'dashboard'] as const,
   consultations: (search: string) => ['doctor', 'consultations', search] as const,
   booking: (bookingId: string) => ['doctor', 'booking', bookingId] as const,
+  clinical: (bookingId: string) => ['doctor', 'clinical', bookingId] as const,
 };
 
 export class DoctorClientError extends Error {
@@ -305,6 +312,35 @@ export function createDoctorClient(options: DoctorClientOptions) {
         idempotencyKey,
         body,
         schema: visitTransitionResponseSchema,
+      });
+    },
+    recordConsent(bookingId: string, body: ConsentWriteRequest, idempotencyKey = newIdempotencyKey()) {
+      return request(`/v1/bookings/${bookingId}/consents`, {
+        method: 'POST',
+        idempotencyKey,
+        body,
+        schema: doctorClinicalSnapshotSchema,
+      });
+    },
+    writeVital(bookingId: string, kind: VitalKind, body: VitalWriteRequest, idempotencyKey = newIdempotencyKey()) {
+      return request(`/v1/bookings/${bookingId}/vitals/${kind}`, {
+        method: 'PUT',
+        idempotencyKey,
+        body,
+        schema: doctorClinicalSnapshotSchema,
+      });
+    },
+    writeNote(bookingId: string, body: NoteWriteRequest, idempotencyKey = newIdempotencyKey()) {
+      return request(`/v1/bookings/${bookingId}/notes`, {
+        method: 'PUT',
+        idempotencyKey,
+        body,
+        schema: doctorClinicalSnapshotSchema,
+      });
+    },
+    readClinical(bookingId: string) {
+      return request(`/v1/bookings/${bookingId}/clinical`, {
+        schema: clinicalSnapshotSchema,
       });
     },
   };
