@@ -43,6 +43,7 @@ import {
   type NoteWriteRequest,
   type TruecallerCallbackRequest,
   type TruecallerInitRequest,
+  type VisitLocationSampleRequest,
   type VisitTransitionRequest,
   type VitalKind,
   type VitalWriteRequest,
@@ -88,6 +89,38 @@ type DoctorClientOptions = {
 
 export function createDoctorClient(options: DoctorClientOptions) {
   const baseUrl = options.baseUrl.replace(/\/$/, '');
+
+  async function requestNoContent(
+    path: string,
+    init: { method: string; body?: unknown; token?: boolean },
+  ): Promise<void> {
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (init.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+    }
+    if (init.token !== false) {
+      const token = await options.getAccessToken();
+      if (!token) {
+        throw new DoctorClientError('Sign in to continue', 401, 'unauthorized');
+      }
+      headers.Authorization = `Bearer ${token}`;
+    }
+    const response = await fetch(`${baseUrl}${path}`, {
+      method: init.method,
+      headers,
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    });
+    if (response.ok) {
+      return;
+    }
+    const payload = await response.json().catch(() => null);
+    const error = payload as { error?: { code?: string; message?: string } } | null;
+    throw new DoctorClientError(
+      error?.error?.message ?? 'Request failed',
+      response.status,
+      error?.error?.code ?? 'request_failed',
+    );
+  }
 
   async function request<T>(
     path: string,
@@ -312,6 +345,12 @@ export function createDoctorClient(options: DoctorClientOptions) {
         idempotencyKey,
         body,
         schema: visitTransitionResponseSchema,
+      });
+    },
+    postVisitLocationSample(bookingId: string, body: VisitLocationSampleRequest) {
+      return requestNoContent(`/v1/bookings/${bookingId}/location-samples`, {
+        method: 'POST',
+        body,
       });
     },
     recordConsent(bookingId: string, body: ConsentWriteRequest, idempotencyKey = newIdempotencyKey()) {
